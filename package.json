@@ -1,0 +1,9 @@
+{
+  "name": "spotify-song-logo",
+  "version": "1.0.0",
+  "description": "Web app that accepts a Spotify embed iframe or URL and displays only the song's cover art (logo).",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}
