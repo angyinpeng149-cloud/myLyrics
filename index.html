@@ -2,7 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0d10" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="MyLyrics" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>Spotify Song Logo</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
@@ -19,6 +25,13 @@
             alt="Spotify song cover art"
             decoding="async"
           />
+          <img
+            id="artistBgImage"
+            class="artist-bg-image"
+            alt="Artist background"
+            decoding="async"
+            hidden
+          />
           <video
             id="canvasVideo"
             class="canvas-video"
@@ -31,6 +44,47 @@
           <p class="empty-state" id="emptyState" hidden>
             Paste a Spotify embed &lt;iframe&gt; or track URL below
           </p>
+
+          <!-- Spotify-style Top-Right Fullscreen Switcher (Canvas / Artist Image / Lyrics) -->
+          <div class="canvas-top-bar" id="canvasTopBar" hidden aria-label="Fullscreen display mode">
+            <button
+              type="button"
+              class="top-icon-btn active"
+              id="bgCanvasBtn"
+              title="Show Canvas"
+              aria-label="Show Canvas"
+            >
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="3" width="16" height="18" rx="2.5" />
+                <polygon points="10,9 15.5,12 10,15" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="top-icon-btn"
+              id="bgArtistBtn"
+              title="Show Artist Image"
+              aria-label="Show Artist Image"
+            >
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="top-icon-btn active"
+              id="topLyricsBtn"
+              title="Toggle Lyrics"
+              aria-label="Toggle Lyrics"
+            >
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5 11a7 7 0 0 0 14 0" />
+                <line x1="12" y1="18" x2="12" y2="21" />
+              </svg>
+            </button>
+          </div>
 
           <!-- Spotify-style Mobile Canvas Bottom Overlay (shown only in Canvas mode) -->
           <div class="canvas-hud" id="canvasHud" hidden>
@@ -324,14 +378,6 @@
 
       <!-- Floating controls for Clean View / Canvas mode -->
       <div class="floating-controls" id="floatingControls">
-        <button
-          type="button"
-          id="canvasLyricsBtn"
-          class="exit-zen-btn canvas-only-btn"
-          title="Toggle lyrics overlay"
-        >
-          Lyrics
-        </button>
         <button
           type="button"
           id="fullscreenBtn"

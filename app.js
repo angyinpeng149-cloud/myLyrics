@@ -6,6 +6,7 @@ const LAYOUT_STORAGE_KEY = 'spotify-song-logo:layout';
 const SIZE_STORAGE_KEY = 'spotify-song-logo:sizes';
 const LIVE_STORAGE_KEY = 'spotify-song-logo:live';
 const CANVAS_API_STORAGE_KEY = 'spotify-song-logo:canvas-api';
+const CANVAS_BG_MODE_KEY = 'spotify-song-logo:canvas-bg-mode';
 const SP_CLIENT_ID_KEY = 'spotify-song-logo:sp-client-id';
 const SP_TOKEN_KEY = 'spotify-song-logo:sp-token';
 const SP_VERIFIER_KEY = 'spotify-song-logo:sp-verifier';
@@ -28,14 +29,18 @@ const SIZE_PRESETS = {
 const stage = document.querySelector('.stage');
 const logoFrame = document.getElementById('logoFrame');
 const canvasBgBlur = document.getElementById('canvasBgBlur');
+const artistBgImage = document.getElementById('artistBgImage');
 const songLogo = document.getElementById('songLogo');
 const canvasVideo = document.getElementById('canvasVideo');
+const canvasTopBar = document.getElementById('canvasTopBar');
+const bgCanvasBtn = document.getElementById('bgCanvasBtn');
+const bgArtistBtn = document.getElementById('bgArtistBtn');
+const topLyricsBtn = document.getElementById('topLyricsBtn');
 const emptyState = document.getElementById('emptyState');
 const statusMsg = document.getElementById('statusMsg');
 const copyUrlBtn = document.getElementById('copyUrlBtn');
 const zenBtn = document.getElementById('zenBtn');
 const exitZenBtn = document.getElementById('exitZenBtn');
-const canvasLyricsBtn = document.getElementById('canvasLyricsBtn');
 const fullscreenBtn = document.getElementById('fullscreenBtn');
 const canvasVideoBtn = document.getElementById('canvasVideoBtn');
 const canvasDrawer = document.getElementById('canvasDrawer');
@@ -125,6 +130,10 @@ let isUserSeeking = false;
 let currentCanvasObjectUrl = '';
 let useStaticSpotifyMode = false;
 let liveSpotifyTrackUrl = '';
+let liveSpotifyArtistId = '';
+let currentArtistImageUrl = '';
+let canvasBgMode = 'canvas'; // 'canvas' | 'artist'
+const artistImageCache = new Map();
 
 // --- Spotify Web API (PKCE OAuth) for Serverless / GitHub Pages Mode ---
 function getSpotifyRedirectUri() {
@@ -301,6 +310,7 @@ async function fetchNowPlayingFromSpotifyApi() {
 
   const item = data.item;
   const artists = Array.isArray(item.artists) ? item.artists.map((a) => a.name).join(', ') : '';
+  const artistId = Array.isArray(item.artists) && item.artists[0]?.id ? item.artists[0].id : '';
   const images = item.album && Array.isArray(item.album.images) ? item.album.images : [];
   const coverUrl = images[0]?.url || '';
   const trackUrl = item.external_urls?.spotify || (item.id ? `https://open.spotify.com/track/${item.id}` : '');
@@ -309,6 +319,7 @@ async function fetchNowPlayingFromSpotifyApi() {
     active: true,
     track: item.name || '',
     artist: artists,
+    artist_id: artistId,
     album: item.album?.name || '',
     playing: Boolean(data.is_playing),
     position: (Number(data.progress_ms) || 0) / 1000,
@@ -316,6 +327,68 @@ async function fetchNowPlayingFromSpotifyApi() {
     cover_url: coverUrl,
     spotify_url: trackUrl,
   };
+}
+
+async function fetchArtistImageUrl(artistName, artistId = '') {
+  const cacheKey = artistId || (artistName || '').toLowerCase();
+  if (!cacheKey) return '';
+  if (artistImageCache.has(cacheKey)) return artistImageCache.get(cacheKey);
+
+  let found = '';
+  if (useStaticSpotifyMode && artistId) {
+    try {
+      const token = await getValidSpotifyAccessToken();
+      if (token) {
+        const res = await fetch(`https://api.spotify.com/v1/artists/${encodeURIComponent(artistId)}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.images) && data.images[0]?.url) {
+            found = data.images[0].url;
+          }
+        }
+      }
+    } catch {}
+  } else if (!useStaticSpotifyMode && artistName) {
+    try {
+      const res = await fetch(`/api/artist-image?artist=${encodeURIComponent(artistName)}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.url) found = data.url;
+      }
+    } catch {}
+  }
+
+  if (found) artistImageCache.set(cacheKey, found);
+  return found;
+}
+
+function setCanvasBgMode(mode, persist = true) {
+  canvasBgMode = mode === 'artist' ? 'artist' : 'canvas';
+  bgCanvasBtn.classList.toggle('active', canvasBgMode === 'canvas');
+  bgArtistBtn.classList.toggle('active', canvasBgMode === 'artist');
+
+  const showArtist = canvasBgMode === 'artist' && Boolean(currentArtistImageUrl);
+  document.body.classList.toggle('bg-artist-mode', showArtist);
+  artistBgImage.hidden = !showArtist;
+
+  if (persist) {
+    try {
+      localStorage.setItem(CANVAS_BG_MODE_KEY, canvasBgMode);
+    } catch {}
+  }
+}
+
+async function refreshArtistImageForCurrentSong() {
+  const url = await fetchArtistImageUrl(lastDetectedArtist, liveSpotifyArtistId);
+  currentArtistImageUrl = url || '';
+  if (currentArtistImageUrl) {
+    artistBgImage.src = currentArtistImageUrl;
+  } else {
+    artistBgImage.removeAttribute('src');
+  }
+  setCanvasBgMode(canvasBgMode, false);
 }
 
 async function fetchDirectLrclibLyrics(track, artist) {
@@ -965,9 +1038,20 @@ document.addEventListener('fullscreenchange', () => {
   }
 });
 
-canvasLyricsBtn.addEventListener('click', () => {
+function toggleLyricsPanel() {
   const isHidden = lyricsPanel.classList.toggle('hidden');
   lyricsToggleBtn.classList.toggle('active', !isHidden);
+  topLyricsBtn.classList.toggle('active', !isHidden);
+}
+
+topLyricsBtn.addEventListener('click', toggleLyricsPanel);
+
+bgCanvasBtn.addEventListener('click', () => setCanvasBgMode('canvas'));
+bgArtistBtn.addEventListener('click', async () => {
+  setCanvasBgMode('artist');
+  if (!currentArtistImageUrl && (lastDetectedArtist || liveSpotifyArtistId)) {
+    await refreshArtistImageForCurrentSong();
+  }
 });
 
 fullscreenBtn.addEventListener('click', () => {
@@ -1000,6 +1084,7 @@ function setLayout(mode) {
   stage.classList.toggle('layout-vertical', layout === 'vertical');
   document.body.classList.toggle('canvas-mode', layout === 'canvas');
   canvasHud.hidden = layout !== 'canvas';
+  canvasTopBar.hidden = layout !== 'canvas';
 
   layoutButtons.forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.layout === layout);
@@ -1204,6 +1289,9 @@ async function pollNowPlaying() {
     if (np.spotify_url) {
       liveSpotifyTrackUrl = np.spotify_url;
     }
+    if (np.artist_id) {
+      liveSpotifyArtistId = np.artist_id;
+    }
 
     livePlaying = Boolean(np.playing);
     updatePlayPauseIcons(livePlaying);
@@ -1223,6 +1311,7 @@ async function pollNowPlaying() {
       liveTrackKey = nextKey;
       lastDetectedTrack = np.track;
       lastDetectedArtist = np.artist || '';
+      if (!np.artist_id) liveSpotifyArtistId = '';
 
       // Update Song Logo & Canvas mini cover automatically when track changes
       if (np.cover_url) {
@@ -1243,8 +1332,9 @@ async function pollNowPlaying() {
         songLogo.src = np.cover_url;
       }
 
-      // Fetch synced lyrics & saved Canvas video automatically for the new song
+      // Fetch synced lyrics, saved Canvas video & artist photo automatically for the new song
       loadSavedCanvasForCurrentSong();
+      refreshArtistImageForCurrentSong();
       fetchLyrics(currentCanonicalUrl, { track: np.track, artist: np.artist || '' });
     }
   } catch {
@@ -1555,6 +1645,17 @@ async function detectServerModeAndStart() {
   } else {
     setLiveSync(true, false);
   }
+}
+
+try {
+  const savedBgMode = localStorage.getItem(CANVAS_BG_MODE_KEY);
+  if (savedBgMode === 'artist' || savedBgMode === 'canvas') {
+    setCanvasBgMode(savedBgMode, false);
+  }
+} catch {}
+
+if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
 detectServerModeAndStart();

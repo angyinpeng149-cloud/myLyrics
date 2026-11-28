@@ -931,6 +931,88 @@ body.canvas-mode .canvas-video {
   object-fit: cover;
 }
 
+.artist-bg-image {
+  display: none;
+}
+
+body.canvas-mode .artist-bg-image {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  object-position: center 22%;
+  z-index: 2;
+  animation: canvasFloat 22s ease-in-out infinite alternate;
+}
+
+body.canvas-mode .artist-bg-image:not([hidden]) {
+  display: block;
+}
+
+body.canvas-mode.bg-artist-mode .canvas-video,
+body.canvas-mode.bg-artist-mode .song-logo {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+/* Top-Right Spotify-style Fullscreen Switcher */
+.canvas-top-bar {
+  display: none;
+}
+
+body.canvas-mode .canvas-top-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: fixed;
+  top: calc(18px + env(safe-area-inset-top, 0px));
+  right: calc(18px + env(safe-area-inset-right, 0px));
+  z-index: 12;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px);
+}
+
+.top-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+}
+
+.top-icon-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  transform: scale(1.06);
+}
+
+.top-icon-btn.active {
+  color: #1db954;
+}
+
+.top-icon-btn.active::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #1db954;
+}
+
 /* On horizontal / landscape screens, preserve Canvas aspect ratio without cropping */
 @media (orientation: landscape) {
   body.canvas-mode .canvas-video,

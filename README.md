@@ -23,10 +23,15 @@ A lightweight Windows desktop & web app that syncs in real time with your Spotif
 3. Open your live `https://<your-username>.github.io/<repo>/` page.
 4. Click **Connect Spotify**, copy the shown **Redirect URI**, add it to a free app at [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), paste your **Client ID**, and click **Login with Spotify**.
 
-### Option 2: Run the Portable Windows `.exe` (Zero Spotify Setup)
-Double-click `SpotifySongLogo.exe` (you can copy it anywhere, including your Desktop).
+### Option 2: Run the Standalone Windows x64 Desktop App (Zero Setup, No External Browser)
+Download and double-click `SpotifySongLogo-x64.exe` — a native Windows x64 WebView2 app (no external browser needed, dark title bar, `F11` native fullscreen, automatic Spotify sync).
 
-### Option 3: Run the PowerShell Server Directly
+### Option 3: Install on iPhone / iPad (iOS) & macOS
+- **iOS (Safari):** Open `https://angyinpeng149-cloud.github.io/myLyrics/` → tap **Share** → **Add to Home Screen** to install as a fullscreen standalone iOS app with its own icon.
+- **macOS (Safari 17+):** Open the URL in Safari → **File → Add to Dock** to install as a standalone Mac app.
+- **macOS Native `.app` (Swift WKWebView):** On any Mac, run `cd mac-app && bash build-mac.sh` to compile a native `SpotifySongLogo.app` bundle.
+
+### Option 4: Run the PowerShell Server Directly
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\serve.ps1
 ```
